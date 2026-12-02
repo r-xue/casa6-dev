@@ -1,0 +1,46 @@
+From bf99f2a9dc7d33a2aa770615f3549611c36e0441 Mon Sep 17 00:00:00 2001
+From: Takeshi Nakazato <takeshi.nakazato@nao.ac.jp>
+Date: Thu, 26 Nov 2026 11:11:19 +0900
+Subject: [PATCH] delete dUT1 cache
+
+---
+ casatools/casacore/measures/Measures/MeasTable.cc | 28 +++++++++-------------------
+ 1 file changed, 9 insertions(+), 19 deletions(-)
+
+--- casatools/casacore/measures/Measures/MeasTable.cc
++++ casatools/casacore/measures/Measures/MeasTable.cc
+@@ -4403,25 +4403,15 @@
+   static Bool msgDone;
+ #endif
+ 
+-  ///#if defined(USE_THREADS) && !defined(__APPLE__)
+-  static thread_local Double res = 0.0;
+-  static thread_local Double checkT = -1e6;
+-  ///#else // !USE_THREADS (empty Mutex impl) or __APPLE__
+-  ///  std::lock_guard<std::mutex> lock(theirdUT1Mutex); // Pity. Try to narrow blunt __APPLE__ cond.
+-  ///  static Double res = 0.0;
+-  ///  static Double checkT = -1e6;
+-  ///#endif
+-  if ( !nearAbs(utc, checkT, 0.04)) {
+-    checkT = utc;
+-    if (!MeasIERS::get(res, MeasIERS::MEASURED, MeasIERS::dUT1, utc)) {
+-      // It is harmless if the message accidentally appears multiple times.
+-      if (!msgDone) {
+-	LogIO os(LogOrigin("MeasTable", "dUT1(Double)", WHERE));
+-	os << LogIO::NORMAL3
+-	   << "High precision dUT1 information not available."
+-	   << LogIO::POST;
+-	msgDone = True;
+-      }
++  Double res = 0.0;
++  if (!MeasIERS::get(res, MeasIERS::MEASURED, MeasIERS::dUT1, utc)) {
++    // It is harmless if the message accidentally appears multiple times.
++    if (!msgDone) {
++      LogIO os(LogOrigin("MeasTable", "dUT1(Double)", WHERE));
++      os << LogIO::NORMAL3
++         << "High precision dUT1 information not available."
++         << LogIO::POST;
++      msgDone = True;
+     }
+   }
+   ///  cout << "dutc1 " << res << endl;

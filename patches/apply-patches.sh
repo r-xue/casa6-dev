@@ -43,6 +43,7 @@ apply_patch_simple() {
 #apply_patch_simple "casacore-arraytransform-fix.patch" "casacore arrayTransform template fix" # >>>>------> code has been updated for arraytransform problem
 apply_patch_simple "fix-unique-ptr-copy.patch" "unique_ptr copy fix"
 apply_patch_simple "casacore-visibilityprocessing-not_fn.patch" "not_fn undefined fix"
+apply_patch_simple "casacore-meastable-remove-dut1-cache.patch" "remove thread_local dUT1 cache in MeasTable"
 apply_patch_simple "casatools-builddir-fix.patch" "fix casatools setup.py"
 apply_patch_simple "casatools-wheel-libgcc-fix.patch" "fix casatool wheel bundling of libgcc"
 apply_patch_simple "casatasks-copy-ignore-existing.patch" "fix copy commands so they do not fail for existing dest"
