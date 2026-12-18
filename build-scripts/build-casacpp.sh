@@ -34,6 +34,9 @@ else
     exit 1
 fi
 
+# Clean build directory if CMakeCache.txt came from a different Pixi environment
+bash "$PROJECT_ROOT/build-scripts/clean-stale-cmake-cache.sh" build/casacpp "$CONDA_PREFIX"
+
 # Create build directory
 mkdir -p build/casacpp
 cd build/casacpp

@@ -16,6 +16,9 @@ echo "Using conda environment: $CONDA_PREFIX"
 
 cd src/casa6/casatools/casacore
 
+# Clean build directory if CMakeCache.txt came from a different Pixi environment
+bash "$PROJECT_ROOT/build-scripts/clean-stale-cmake-cache.sh" build "$CONDA_PREFIX"
+
 # Create build directory
 mkdir -p build
 cd build
