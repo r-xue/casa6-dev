@@ -424,7 +424,7 @@ jobs:
         id: casa-sha
         run: |
           BRANCH="${{ inputs.casa_branch || 'master' }}"
-          REMOTE="https://open-bitbucket.nrao.edu/scm/casa/casa6.git"
+          REMOTE="${{ vars.CASA_REMOTE || 'https://open-bitbucket.nrao.edu/scm/casa/casa6.git' }}"
           # Query remote HEAD commit without downloading any repo data
           SHA=$(timeout 20s git ls-remote --heads --tags "$REMOTE" "$BRANCH" 2>/dev/null \
             | awk '{print $1}' | head -n 1) || SHA=""
@@ -452,6 +452,7 @@ jobs:
       - name: Clone or update CASA6 source and submodules
         env:
           CASA_BRANCH: ${{ inputs.casa_branch || 'master' }}
+          CASA_REMOTE: ${{ vars.CASA_REMOTE || 'https://open-bitbucket.nrao.edu/scm/casa/casa6.git' }}
           CASA_SKIP_REMOTE_UPDATE: ${{
             steps.source-cache.outputs.cache-hit || 'false' }}
         run: |
@@ -460,7 +461,7 @@ jobs:
       - name: Resolve upstream HPG commit SHA
         id: hpg-sha
         run: |
-          HPG_REMOTE="https://gitlab.nrao.edu/mpokorny/hpg.git"
+          HPG_REMOTE="${{ vars.HPG_REMOTE || 'https://gitlab.nrao.edu/mpokorny/hpg.git' }}"
           # Query remote HEAD commit with timeout to avoid hanging on slow GitLab
           SHA=$(timeout 15s git ls-remote --heads "$HPG_REMOTE" main 2>/dev/null \
             | awk '{print $1}' | head -n 1) || SHA=""
@@ -484,6 +485,7 @@ jobs:
 
       - name: Clone or update HPG source
         env:
+          HPG_REMOTE: ${{ vars.HPG_REMOTE || 'https://gitlab.nrao.edu/mpokorny/hpg.git' }}
           HPG_OPTIONAL: "true"
           CASA_SKIP_REMOTE_UPDATE: ${{
             steps.hpg-cache.outputs.cache-hit || 'false' }}

@@ -67,7 +67,7 @@ jobs:
         id: casa-sha
         run: |
           BRANCH="${{ inputs.casa_branch || 'master' }}"
-          REMOTE="https://open-bitbucket.nrao.edu/scm/casa/casa6.git"
+          REMOTE="${{ vars.CASA_REMOTE || 'https://open-bitbucket.nrao.edu/scm/casa/casa6.git' }}"
           # Query remote HEAD commit with 20s timeout
           SHA=$(timeout 20s git ls-remote --heads --tags "$REMOTE" "$BRANCH" 2>/dev/null \
             | awk '{print $1}' | head -n 1) || SHA=""
@@ -96,6 +96,7 @@ jobs:
         run: |
           mkdir -p src
           export CASA_BRANCH="${{ inputs.casa_branch || 'master' }}"
+          export CASA_REMOTE="${{ vars.CASA_REMOTE || 'https://open-bitbucket.nrao.edu/scm/casa/casa6.git' }}"
           bash build-scripts/clone-repo.sh
 
       - name: Restore cached HPG source
@@ -109,6 +110,8 @@ jobs:
             hpg-source-
 
       - name: Clone or update HPG source
+        env:
+          HPG_REMOTE: ${{ vars.HPG_REMOTE || 'https://gitlab.nrao.edu/mpokorny/hpg.git' }}
         run: bash build-scripts/clone-hpg.sh
 
       - name: Package source directory as artifact
