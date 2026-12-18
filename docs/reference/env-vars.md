@@ -23,7 +23,7 @@ Environment variables used during builds and at runtime.
 | `CASA_GPU_ARCH` | `sm_70`, `sm_80`, `sm_86`, `sm_89`, `sm_90` | Target NVIDIA GPU architecture passed to nvcc (default `sm_80`). |
 | `CASA_BUILD_TYPE` | `Release`, `RelWithDebInfo`, `Debug` | CMake build configuration for `casacpp` and `casatools` (default `Release`). |
 | `CASA_BUILD_TESTS` | `true` or `false` | Enable building C++ tests/apps in `casacore` (`BUILD_TESTING` is also accepted; default `false`). |
-| `CASA_BRANCH` | `master` | Git branch or tag to fetch from upstream CASA 6. |
+| `CASA_BRANCH` | `master`, `6.8.0.9` | Git branch or tag to fetch from upstream CASA 6. Untagged `master` commits append `+dirty` to wheel versions; set a release tag to omit it. |
 | `CASA_REMOTE` | Git URL | Override CASA 6 git remote (default `https://open-bitbucket.nrao.edu/scm/casa/casa6.git`). |
 | `CASA_DEVELOPMENT_MODE` | `true` or `false` | When `true`, prevents `clone-repo` from resetting uncommitted local edits in `src/casa6`. |
 | `CASA_SKIP_REMOTE_UPDATE`| `true` or `false` | Skips `git fetch` in CI when source code was already restored from cache. |

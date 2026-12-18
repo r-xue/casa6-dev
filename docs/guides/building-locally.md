@@ -42,6 +42,8 @@ The resulting wheels will be written to:
 - `src/casa6/casatools/dist/casatools-*.whl`
 - `src/casa6/casatasks/dist/casatasks-*.whl`
 
+*(Note: CASA's version script appends `+dirty` when `HEAD` sits ahead of the latest `6.x.y.z` tag on `master`. To build wheels without `+dirty`, set `CASA_BRANCH` to a tagged commit before building, e.g. `CASA_BRANCH=6.8.0.9 pixi run -e linux-dev build-all`.)*
+
 ---
 
 ## 2. Building Parts Individually

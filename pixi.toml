@@ -345,7 +345,7 @@ verify-wheels     = "bash build-scripts/verify-wheels.sh"
 build-all         = {depends-on = ["clone-repo", "build-casacore", "build-casacpp", "build-casatools", "build-casatasks"]}
 build-dev         = {depends-on = ["clone-dev", "build-casacore", "build-casacpp", "build-casatools", "build-casatasks"]}
 clean-protobuf    = "rm -rf src/casa6/build/casacpp/protobuf_generated src/casa6/build/casatools/protobuf_generated"
-clean             = "bash -c 'rm -rf src/casa6/casatasks/build src/casa6/casatools/casacore/build src/casa6/casatools/build src/casa6/build/casacpp src/casa6/build/casatools src/casa6/casatools/CMakeCache.txt src/casa6/casatools/CMakeFiles src/casa6/casatools/build.ninja src/casa6/casatools/.ninja_deps src/casa6/casatools/.ninja_log src/casa6/casatools/cmake_install.cmake src/casa6/casatools/*PYTHON_wrap.cxx'"
+clean             = "bash -c 'rm -rf src/casa6/casatasks/build src/casa6/casatools/casacore/build src/casa6/casatools/build src/casa6/build/casacpp src/casa6/build/casatools src/casa6/casatools/CMakeCache.txt src/casa6/casatools/CMakeFiles src/casa6/casatools/build.ninja src/casa6/casatools/.ninja_deps src/casa6/casatools/.ninja_log src/casa6/casatools/cmake_install.cmake src/casa6/casatools/*PYTHON_wrap.cxx src/casa6/casatools/version.txt'"
 clean-all         = {cmd = "rm -rf src/casa6/build src/casa6/casatasks/dist src/casa6/casatools/dist tmp/ccache", depends-on = ["clean"]}
 ccache-stats      = "ccache -d tmp/ccache --show-stats"
 ccache-cleanup    = "ccache -d tmp/ccache --cleanup"

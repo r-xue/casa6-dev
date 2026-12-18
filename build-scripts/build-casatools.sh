@@ -21,7 +21,7 @@ cd src/casa6/casatools
 echo "Cleaning previous builds..."
 rm -rf build/ dist/ *.egg-info/ \
     CMakeCache.txt CMakeFiles/ build.ninja .ninja_deps .ninja_log \
-    cmake_install.cmake *PYTHON_wrap.cxx
+    cmake_install.cmake *PYTHON_wrap.cxx version.txt
 
 # Set environment variables
 export CASACPP_ROOT="$CONDA_PREFIX"
