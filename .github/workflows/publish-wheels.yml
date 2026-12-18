@@ -46,6 +46,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       casa_sha: ${{ steps.casa-sha.outputs.casa_sha }}
+      hpg_sha: ${{ steps.hpg-sha.outputs.hpg_sha }}
+      dev_sha: ${{ steps.casa-sha.outputs.dev_sha }}
+      skip_build: ${{ steps.check-skip.outputs.skip_build }}
       release_date: ${{ steps.date.outputs.date }}
       release_tag: ${{ steps.date.outputs.tag }}
     steps:
@@ -71,17 +74,79 @@ jobs:
           # Query remote HEAD commit with 20s timeout
           SHA=$(timeout 20s git ls-remote --heads --tags "$REMOTE" "$BRANCH" 2>/dev/null \
             | awk '{print $1}' | head -n 1) || SHA=""
+          RESOLVED=true
           if [[ -z "$SHA" ]]; then
             echo "Warning: Could not query remote SHA, falling back to local/default."
             SHA="${{ github.sha }}"
+            RESOLVED=false
           fi
           SHORT_CASA="${SHA:0:8}"
+          SHORT_DEV="${GITHUB_SHA:0:8}"
           PATCH_HASH=$(sha256sum patches/* 2>/dev/null | sha256sum | cut -c1-8)
           echo "casa_sha=$SHORT_CASA" >> "$GITHUB_OUTPUT"
+          echo "casa_resolved=$RESOLVED" >> "$GITHUB_OUTPUT"
+          echo "dev_sha=$SHORT_DEV" >> "$GITHUB_OUTPUT"
           echo "patch_hash=$PATCH_HASH" >> "$GITHUB_OUTPUT"
-          echo "Resolved CASA6 commit: $SHORT_CASA, Patches: $PATCH_HASH"
+          echo "Resolved CASA6 commit: $SHORT_CASA (resolved=$RESOLVED), casa6-dev: $SHORT_DEV, Patches: $PATCH_HASH"
+
+      - name: Resolve upstream HPG commit SHA
+        id: hpg-sha
+        run: |
+          HPG_REMOTE="${{ vars.HPG_REMOTE || 'https://gitlab.nrao.edu/mpokorny/hpg.git' }}"
+          SHA=$(timeout 15s git ls-remote --heads "$HPG_REMOTE" main 2>/dev/null \
+            | awk '{print $1}' | head -n 1) || SHA=""
+          RESOLVED=true
+          if [[ -z "$SHA" ]]; then
+            echo "Warning: Could not query HPG remote SHA; skipping fingerprint match."
+            SHA="unknown"
+            RESOLVED=false
+          fi
+          SHORT_HPG="${SHA:0:8}"
+          echo "hpg_sha=$SHORT_HPG" >> "$GITHUB_OUTPUT"
+          echo "hpg_resolved=$RESOLVED" >> "$GITHUB_OUTPUT"
+          echo "Resolved HPG commit: $SHORT_HPG (resolved=$RESOLVED)"
+
+      - name: Skip scheduled build if upstream and repo commits are unchanged
+        id: check-skip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "${{ github.event_name }}" != "schedule" ]]; then
+            echo "Manual dispatch; running full build."
+            echo "skip_build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "${{ steps.casa-sha.outputs.casa_resolved }}" != "true" || "${{ steps.hpg-sha.outputs.hpg_resolved }}" != "true" ]]; then
+            echo "Upstream SHA lookup did not fully succeed; proceeding with build."
+            echo "skip_build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          EXPECTED="casa=${{ steps.casa-sha.outputs.casa_sha }} hpg=${{ steps.hpg-sha.outputs.hpg_sha }} dev=${{ steps.casa-sha.outputs.dev_sha }}"
+          LATEST_TAG=$(gh release list --limit 20 --json tagName \
+            -q '[.[] | select(.tagName | startswith("build-"))][0].tagName' 2>/dev/null || true)
+
+          if [[ -z "$LATEST_TAG" ]]; then
+            echo "No existing build-* release found; proceeding with build."
+            echo "skip_build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          BODY=$(gh release view "$LATEST_TAG" --json body,assets \
+            -q 'select((.assets | length) > 0) | .body' 2>/dev/null || true)
+          if grep -Fq "build-fingerprint: $EXPECTED" <<< "$BODY"; then
+            echo "Latest release $LATEST_TAG already matches ($EXPECTED); skipping redundant nightly build."
+            echo "skip_build=true" >> "$GITHUB_OUTPUT"
+            echo "### ⏭️ Skipped Redundant Nightly Build" >> "$GITHUB_STEP_SUMMARY"
+            echo "All inputs match latest release \`$LATEST_TAG\` (\`$EXPECTED\`)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Changes detected compared to $LATEST_TAG (expected: $EXPECTED); proceeding with build."
+            echo "skip_build=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Restore cached CASA6 source
+        if: steps.check-skip.outputs.skip_build != 'true'
         id: source-cache
         uses: actions/cache@v5
         with:
@@ -93,6 +158,7 @@ jobs:
             casa6-source-
 
       - name: Clone or update CASA6 source
+        if: steps.check-skip.outputs.skip_build != 'true'
         run: |
           mkdir -p src
           export CASA_BRANCH="${{ inputs.casa_branch || 'master' }}"
@@ -100,6 +166,7 @@ jobs:
           bash build-scripts/clone-repo.sh
 
       - name: Restore cached HPG source
+        if: steps.check-skip.outputs.skip_build != 'true'
         id: hpg-cache
         uses: actions/cache@v5
         with:
@@ -110,16 +177,19 @@ jobs:
             hpg-source-
 
       - name: Clone or update HPG source
+        if: steps.check-skip.outputs.skip_build != 'true'
         env:
           HPG_REMOTE: ${{ vars.HPG_REMOTE || 'https://gitlab.nrao.edu/mpokorny/hpg.git' }}
         run: bash build-scripts/clone-hpg.sh
 
       - name: Package source directory as artifact
+        if: steps.check-skip.outputs.skip_build != 'true'
         run: |
           mkdir -p /tmp/casa6-artifacts
           tar -cf /tmp/casa6-artifacts/casa6-source.tar -C src casa6 hpg
 
       - name: Upload source artifact
+        if: steps.check-skip.outputs.skip_build != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: casa6-source
@@ -131,7 +201,7 @@ jobs:
   # ============================================================================
   build-and-repair:
     needs: prepare-source
-    if: ${{ !inputs.deploy_pages_only }}
+    if: ${{ !inputs.deploy_pages_only && needs.prepare-source.outputs.skip_build != 'true' }}
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     env:
@@ -244,7 +314,7 @@ jobs:
   # ============================================================================
   publish-release:
     needs: [prepare-source, build-and-repair]
-    if: always() && !cancelled() && (inputs.deploy_pages_only || (needs.prepare-source.result == 'success' && needs.build-and-repair.result == 'success'))
+    if: always() && !cancelled() && (inputs.deploy_pages_only || (needs.prepare-source.result == 'success' && needs.prepare-source.outputs.skip_build != 'true' && needs.build-and-repair.result == 'success'))
     name: Publish Release and PEP 503 Index
     runs-on: ubuntu-latest
     environment:
@@ -307,7 +377,9 @@ jobs:
           - **Linux x86_64**: HPG + CUDA 12 + OpenMPI (Python 3.12 & 3.14, \`manylinux_2_28_x86_64\` and \`manylinux_2_3x_x86_64\`)
           - **macOS Apple Silicon**: OpenMPI (Python 3.12, \`macosx_14_0_arm64\`)
 
-          Built from upstream CASA6 commit: \`${{ needs.prepare-source.outputs.casa_sha }}\`.
+          Built from upstream CASA6 commit: \`${{ needs.prepare-source.outputs.casa_sha }}\` (HPG: \`${{ needs.prepare-source.outputs.hpg_sha }}\`, casa6-dev: \`${{ needs.prepare-source.outputs.dev_sha }}\`).
+
+          <!-- build-fingerprint: casa=${{ needs.prepare-source.outputs.casa_sha }} hpg=${{ needs.prepare-source.outputs.hpg_sha }} dev=${{ needs.prepare-source.outputs.dev_sha }} -->
 
           ### Direct Pip Installation
           \`\`\`bash
@@ -321,7 +393,7 @@ jobs:
             --title "$TITLE" \
             --notes "$BODY" \
             --prerelease || \
-          gh release upload "$TAG" dist/*.whl --clobber
+          { gh release upload "$TAG" dist/*.whl --clobber && gh release edit "$TAG" --notes "$BODY"; }
 
       - name: Set up Python for Documentation
         uses: actions/setup-python@v7
