@@ -17,6 +17,8 @@ All commands configured in [`pixi.toml`](https://github.com/r-xue/casa6-dev/blob
 | `build-casacpp` | `bash build-scripts/build-casacpp.sh` | Builds core CASA C++ libraries. |
 | `build-casatools` | `bash build-scripts/build-casatools.sh` | Generates SWIG bindings and builds the `casatools` wheel. |
 | `build-casatasks` | `bash build-scripts/build-casatasks.sh` | Packages the `casatasks` wheel. |
+| `repair-wheels` | `bash build-scripts/repair-wheels.sh` | Bundles shared libraries into standalone wheels in `wheelhouse/`. |
+| `verify-wheels` | `bash build-scripts/verify-wheels.sh` | Installs and import-tests `wheelhouse/` wheels in a clean venv. |
 | `build-all` | Task chain | Runs `clone-repo` through `build-casatasks` in order. |
 | `build-dev` | Task chain | Same as `build-all`, using `clone-dev` to preserve local edits. |
 

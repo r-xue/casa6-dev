@@ -340,6 +340,8 @@ build-hpg         = "bash build-scripts/build-hpg.sh"
 build-casacpp     = {cmd = "bash build-scripts/build-casacpp.sh", depends-on = ["fix-protobuf-cmake", "fix-install-name-dir", "build-hpg", "fix-counting-iterator"]}
 build-casatools   = {cmd = "bash build-scripts/build-casatools.sh", depends-on = ["fix-protobuf-cmake", "fix-install-name-dir", "build-hpg", "fix-counting-iterator"]}
 build-casatasks   = "bash build-scripts/build-casatasks.sh"
+repair-wheels     = "bash build-scripts/repair-wheels.sh"
+verify-wheels     = "bash build-scripts/verify-wheels.sh"
 build-all         = {depends-on = ["clone-repo", "build-casacore", "build-casacpp", "build-casatools", "build-casatasks"]}
 build-dev         = {depends-on = ["clone-dev", "build-casacore", "build-casacpp", "build-casatools", "build-casatasks"]}
 clean-protobuf    = "rm -rf src/casa6/build/casacpp/protobuf_generated src/casa6/build/casatools/protobuf_generated"

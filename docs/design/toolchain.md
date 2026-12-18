@@ -74,3 +74,12 @@ Useful cache commands:
 pixi run ccache-stats   # View cache hits and size
 pixi run ccache-clear   # Wipe the cache
 ```
+
+---
+
+## Container & Portability Boundary
+
+Pixi isolates the C/C++/Fortran toolchains, CMake/Ninja, GNU `sed`/`coreutils`, and all CASA third-party C++ libraries under `$CONDA_PREFIX`. Only two areas sit outside the locked Pixi environment:
+
+- **Host OS primitives**: Linux builds require a `glibc`-based system with `ldd` (used by `auditwheel`), `bash`, `git`, and `curl`. macOS builds rely on Apple Xcode Command Line Tools (`otool`, `install_name_tool`) for `delocate-wheel`.
+- **Wheel repair & clean-venv verification (`repair-wheels.sh`, `verify-wheels.sh`)**: By default, `repair-wheels.sh` reuses `auditwheel`/`patchelf` or `delocate-wheel` if already on `PATH`/`$CONDA_PREFIX/bin`, and falls back to `pip install` in `$TMPDIR/casa6-repair-tools-<uid>` (always forced in CI via `--isolated-tools-env`). `verify-wheels.sh` installs `casatools`/`casatasks` Python dependencies into `$TMPDIR/casa6-clean-test-<uid>` (use `--no-index --find-links <dir>` for offline containers).

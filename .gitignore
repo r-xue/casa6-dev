@@ -20,6 +20,9 @@ casa-*.log
 # Documentation build output
 site/
 
+# Relocatable wheel output
+wheelhouse/
+
 # Python bytecode and caches
 __pycache__/
 *.py[cod]
