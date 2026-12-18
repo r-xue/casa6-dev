@@ -70,7 +70,20 @@ pixi run -e linux-dev build-casatasks
 
 ---
 
-## 3. Cleaning Up
+## 3. Building Standalone Relocatable Wheels
+
+The raw wheels in `src/casa6/*/dist/` link against shared libraries in `$CONDA_PREFIX/lib`. To bundle those libraries into self-contained wheels in `wheelhouse/` and verify them in a clean venv:
+
+```bash
+# Bundle shared libraries (auditwheel on Linux, delocate on macOS) and verify imports
+pixi run -e linux-dev repair-wheels --verify
+```
+
+For GPU builds, pass `--platform linux-64-cuda -e linux-gpu` (or your matching build environment). Incremental `src/casa6/*/build` directories are preserved by default during local runs.
+
+---
+
+## 4. Cleaning Up
 
 ```bash
 # Clean intermediate object files and CMake caches

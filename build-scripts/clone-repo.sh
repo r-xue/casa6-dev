@@ -38,7 +38,9 @@ if [[ -z "$CASA_BRANCH" ]] && [[ -d "src/casa6/.git" ]]; then
     CASA_BRANCH=$(cd src/casa6 && git branch --show-current 2>/dev/null || echo "")
 fi
 CASA_BRANCH=${CASA_BRANCH:-master}
+CASA_REMOTE="${CASA_REMOTE:-https://open-bitbucket.nrao.edu/scm/casa/casa6.git}"
 echo "Using CASA_BRANCH: $CASA_BRANCH"
+echo "Using CASA_REMOTE: $CASA_REMOTE"
 
 if [ ! -d "src" ]; then
     mkdir -p src
@@ -49,7 +51,7 @@ cd src
 if [ ! -d "casa6/.git" ]; then
     echo "Cloning fresh repository (blobless clone)..."
     rm -rf casa6
-    retry_cmd git clone --filter=blob:none https://open-bitbucket.nrao.edu/scm/casa/casa6.git
+    retry_cmd git clone --filter=blob:none "$CASA_REMOTE" casa6
     cd casa6
     
     # Checkout specified branch/tag if provided
@@ -87,8 +89,13 @@ else
                 echo "Stashing local changes..."
                 git stash push -m "Auto-stash before update $(date)"
             fi
+            current_remote=$(git remote get-url origin 2>/dev/null || echo "")
+            if [[ "$current_remote" != "$CASA_REMOTE" ]]; then
+                echo "Updating origin remote URL to: $CASA_REMOTE"
+                git remote set-url origin "$CASA_REMOTE"
+            fi
             if ! retry_cmd timeout 60s git fetch origin; then
-                echo "::warning::Failed to fetch updates from Bitbucket; continuing with cached repository."
+                echo "::warning::Failed to fetch updates from $CASA_REMOTE; continuing with cached repository."
             else
                 # Checkout and update to specified branch
                 echo "Switching to branch/tag: $CASA_BRANCH"
