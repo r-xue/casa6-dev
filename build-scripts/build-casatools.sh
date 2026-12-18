@@ -17,9 +17,11 @@ echo "Using conda environment: $CONDA_PREFIX"
 
 cd src/casa6/casatools
 
-# Clean previous builds
+# Clean previous builds (including in-source CMake artifacts from setup.py)
 echo "Cleaning previous builds..."
-rm -rf build/ dist/ *.egg-info/
+rm -rf build/ dist/ *.egg-info/ \
+    CMakeCache.txt CMakeFiles/ build.ninja .ninja_deps .ninja_log \
+    cmake_install.cmake *PYTHON_wrap.cxx
 
 # Set environment variables
 export CASACPP_ROOT="$CONDA_PREFIX"
